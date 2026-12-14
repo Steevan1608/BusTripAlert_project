@@ -1,0 +1,120 @@
+/* Responsive dashboard layout and card styling for BusTripAlert */
+
+.bta-dashboard-shell {
+    display: flex;
+    gap: 1.5rem;
+    padding: 1.5rem 0 2.5rem;
+}
+
+.bta-sidebar {
+    width: 265px;
+    flex-shrink: 0;
+    background-color: #ffffff;
+    border: 1px solid var(--bta-border);
+    border-radius: var(--bta-radius);
+    box-shadow: var(--bta-shadow);
+    padding: 1.25rem;
+    align-self: flex-start;
+}
+
+.bta-sidebar-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.5rem;
+    color: var(--bta-text);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.94rem;
+    margin-bottom: 0.25rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bta-sidebar-link:hover {
+    background-color: var(--bta-bg-light);
+    color: var(--bta-navy);
+}
+
+.bta-sidebar-link.active {
+    background-color: var(--bta-navy);
+    color: #ffffff;
+}
+
+.bta-sidebar-link.disabled-module {
+    color: var(--bta-muted);
+    cursor: default;
+}
+
+.bta-sidebar-link.disabled-module:hover {
+    background-color: transparent;
+    color: var(--bta-muted);
+}
+
+.bta-dashboard-content {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.bta-welcome-banner {
+    background: linear-gradient(135deg, var(--bta-navy) 0%, #1c4d89 100%);
+    color: #ffffff;
+    border-radius: var(--bta-radius);
+    padding: 1.65rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--bta-shadow);
+}
+
+.bta-welcome-banner::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 140px;
+    height: 100%;
+    background: radial-gradient(circle at top right, rgba(249, 115, 22, 0.28), transparent 70%);
+    pointer-events: none;
+}
+
+.bta-stat-card {
+    background-color: #ffffff;
+    border: 1px solid var(--bta-border);
+    border-radius: var(--bta-radius);
+    padding: 1.25rem;
+    box-shadow: 0 4px 14px rgba(15, 41, 74, 0.05);
+    height: 100%;
+}
+
+.bta-stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+.bta-module-card {
+    background-color: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: var(--bta-radius);
+    padding: 1.25rem;
+    height: 100%;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.bta-module-card:hover {
+    border-color: var(--bta-orange);
+    transform: translateY(-2px);
+}
+
+@media (max-width: 991.98px) {
+    .bta-dashboard-shell {
+        flex-direction: column;
+    }
+    .bta-sidebar {
+        width: 100%;
+    }
+}

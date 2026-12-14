@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Internal Demo Workspace — BusTripAlert{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="bta-dashboard-shell">
+    <aside class="bta-sidebar" aria-label="Demo navigation">
+        <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom">
+            <span class="badge bg-info text-dark px-2 py-1">DEMO</span>
+            <span class="small text-muted text-truncate">{{ request.user.email }}</span>
+        </div>
+        <a href="{% url 'demo:dashboard' %}" class="bta-sidebar-link active">
+            <span><i class="bi bi-cpu me-2"></i>Demo Overview</span>
+        </a>
+        <a href="{% url 'accounts:profile' %}" class="bta-sidebar-link">
+            <span><i class="bi bi-person-circle me-2"></i>Profile</span>
+        </a>
+        <a href="{% url 'accounts:logout' %}" class="bta-sidebar-link text-danger">
+            <span><i class="bi bi-box-arrow-right me-2"></i>Sign Out</span>
+        </a>
+    </aside>
+
+    <section class="bta-dashboard-content">
+        <div class="bta-welcome-banner mb-4">
+            <span class="badge bg-warning text-dark fw-semibold mb-2">Protected Internal Demo Mode</span>
+            <h1 class="h3 fw-bold mb-1">Welcome, {{ request.user.get_full_name }}!</h1>
+            <p class="mb-0 text-white-50">Internal demonstration workspace secured behind DEMO/ADMIN role verification.</p>
+        </div>
+
+        <div class="bta-card p-4">
+            <h2 class="h5 fw-bold mb-2">Demo Isolation Status</h2>
+            <p class="small text-muted mb-0">Authenticated via protected internal demo credentials. Use the React frontend at <code>/demo-login</code> and <code>/dashboard/demo</code> for interactive JWT-protected simulation workflows.</p>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+<nav class="navbar navbar-expand-lg navbar-dark bta-navbar sticky-top">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2 py-1" href="{% url 'accounts:home' %}">
+            <span class="bta-brand-badge">
+                <i class="bi bi-bus-front-fill"></i>
+            </span>
+            <span class="d-flex flex-column lh-sm">
+                <span class="fw-bold fs-5 tracking-tight">BusTripAlert</span>
+                <span class="bta-tagline-pill">Never Miss Your Bus Again!</span>
+            </span>
+        </a>
+
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#btaNavbarNav" aria-controls="btaNavbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="btaNavbarNav">
+            <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2 mt-2 mt-lg-0">
+                {% if request.user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url request.user.get_dashboard_url_name %}">
+                            <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'accounts:profile' %}">
+                            <i class="bi bi-person-circle me-1"></i>Profile
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'accounts:change_password' %}">
+                            <i class="bi bi-shield-lock me-1"></i>Security
+                        </a>
+                    </li>
+                    {% if request.user.is_staff %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'admin:index' %}">
+                                <i class="bi bi-sliders me-1"></i>Django Admin
+                            </a>
+                        </li>
+                    {% endif %}
+                    <li class="nav-item ms-lg-2">
+                        <span class="badge rounded-pill text-bg-light px-3 py-2">
+                            <i class="bi bi-person-badge me-1 text-primary"></i>
+                            {{ request.user.get_short_name }}
+                            <span class="ms-1 text-uppercase fw-semibold text-secondary">({{ request.user.get_role_display }})</span>
+                        </span>
+                    </li>
+                    <li class="nav-item ms-lg-2">
+                        <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-bta-accent px-3">
+                                <i class="bi bi-box-arrow-right me-1"></i>Logout
+                            </button>
+                        </form>
+                    </li>
+                {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'accounts:login' %}">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-sm btn-bta-accent px-3 ms-lg-2" href="{% url 'accounts:register' %}">
+                            <i class="bi bi-person-plus me-1"></i>Passenger Sign Up
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>

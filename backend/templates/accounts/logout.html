@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign Out — BusTripAlert{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-md-6 col-lg-5">
+        <div class="bta-card p-4 p-md-5 text-center">
+            <div class="mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary" style="width: 64px; height: 64px;">
+                <i class="bi bi-box-arrow-right fs-2"></i>
+            </div>
+
+            {% if request.user.is_authenticated %}
+                <h1 class="h4 fw-bold mb-2">Sign Out of BusTripAlert</h1>
+                <p class="text-muted mb-4">
+                    You are currently signed in as <strong>{{ request.user.email }}</strong>. Confirm below to clear your session securely.
+                </p>
+                <form method="post" action="{% url 'accounts:logout' %}" data-loading-form="true">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-bta-accent py-2" data-loading-text="Signing out...">
+                            <i class="bi bi-box-arrow-right me-2"></i>Confirm Logout
+                        </button>
+                        <a href="{% url request.user.get_dashboard_url_name %}" class="btn btn-outline-secondary">
+                            Cancel &amp; Return to Dashboard
+                        </a>
+                    </div>
+                </form>
+            {% else %}
+                <h1 class="h4 fw-bold mb-2">Signed Out</h1>
+                <p class="text-muted mb-4">Your session has been cleared safely.</p>
+                <a href="{% url 'accounts:login' %}" class="btn btn-bta-primary px-4">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign In Again
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

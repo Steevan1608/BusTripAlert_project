@@ -1,0 +1,93 @@
+/* Authentication page styling for BusTripAlert */
+
+.bta-auth-wrapper {
+    min-height: calc(100vh - 150px);
+    display: flex;
+    align-items: center;
+    padding: 2rem 0;
+}
+
+.bta-auth-card {
+    border-radius: 1rem;
+    overflow: hidden;
+    border: 1px solid var(--bta-border);
+    box-shadow: 0 20px 45px rgba(15, 41, 74, 0.12);
+    background-color: #ffffff;
+}
+
+.bta-auth-hero {
+    background: linear-gradient(155deg, var(--bta-navy-dark) 0%, var(--bta-navy) 60%, #1e4b85 100%);
+    color: #ffffff;
+    padding: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+}
+
+.bta-auth-hero::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--bta-orange);
+}
+
+.bta-hero-feature {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+}
+
+.bta-hero-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background-color: rgba(249, 115, 22, 0.2);
+    color: #fb923c;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bta-auth-form-pane {
+    padding: 2.5rem;
+}
+
+.bta-input-group-icon {
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+    color: var(--bta-navy);
+}
+
+.form-control:focus {
+    border-color: var(--bta-navy);
+    box-shadow: 0 0 0 0.2rem rgba(15, 41, 74, 0.15);
+}
+
+.bta-password-meter {
+    height: 6px;
+    border-radius: 999px;
+    background-color: #e2e8f0;
+    overflow: hidden;
+    margin-top: 0.45rem;
+}
+
+.bta-password-meter-bar {
+    height: 100%;
+    width: 0%;
+    transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+@media (max-width: 991.98px) {
+    .bta-auth-form-pane {
+        padding: 1.75rem;
+    }
+    .bta-auth-hero {
+        padding: 1.75rem;
+    }
+}

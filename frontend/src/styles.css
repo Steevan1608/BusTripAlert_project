@@ -1,0 +1,73 @@
+:root {
+  --bta-navy: #0f294a;
+  --bta-navy-dark: #091b33;
+  --bta-navy-light: #1a3f6e;
+  --bta-orange: #f97316;
+  --bta-orange-hover: #ea580c;
+  --bta-bg: #f0f6fc;
+  --bta-surface: #ffffff;
+  --bta-border: #dce7f3;
+}
+
+body {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background-color: var(--bta-bg);
+  color: #1e293b;
+  min-height: 100vh;
+}
+
+.bta-navbar {
+  background: linear-gradient(135deg, var(--bta-navy-dark) 0%, var(--bta-navy) 100%);
+  box-shadow: 0 4px 16px rgba(9, 27, 51, 0.16);
+}
+
+.bta-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background-color: var(--bta-orange);
+  color: #ffffff;
+}
+
+.bta-card {
+  background: var(--bta-surface);
+  border: 1px solid var(--bta-border);
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 30px rgba(15, 41, 74, 0.08);
+}
+
+.bta-hero-banner {
+  background: linear-gradient(135deg, var(--bta-navy-dark) 0%, var(--bta-navy-light) 100%);
+  color: #ffffff;
+  border-radius: 0.85rem;
+  padding: 1.75rem;
+}
+
+.btn-bta-primary {
+  background-color: var(--bta-navy);
+  border-color: var(--bta-navy);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-bta-primary:hover {
+  background-color: var(--bta-navy-light);
+  border-color: var(--bta-navy-light);
+  color: #ffffff;
+}
+
+.btn-bta-accent {
+  background-color: var(--bta-orange);
+  border-color: var(--bta-orange);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-bta-accent:hover {
+  background-color: var(--bta-orange-hover);
+  border-color: var(--bta-orange-hover);
+  color: #ffffff;
+}

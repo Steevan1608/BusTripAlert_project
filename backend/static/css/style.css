@@ -1,0 +1,156 @@
+/* Static CSS foundation for BusTripAlert transportation platform. */
+
+:root {
+    --bta-navy: #0f294a;
+    --bta-navy-dark: #091b33;
+    --bta-navy-light: #1a3f6e;
+    --bta-orange: #f97316;
+    --bta-orange-hover: #ea580c;
+    --bta-bg-light: #f0f6fc;
+    --bta-surface: #ffffff;
+    --bta-border: #dce7f3;
+    --bta-text: #1e293b;
+    --bta-muted: #64748b;
+    --bta-success: #16a34a;
+    --bta-error: #dc2626;
+    --bta-radius: 0.75rem;
+    --bta-shadow: 0 10px 30px rgba(15, 41, 74, 0.08);
+}
+
+html,
+body {
+    height: 100%;
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background-color: var(--bta-bg-light);
+    color: var(--bta-text);
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+main.bta-main {
+    flex: 1 0 auto;
+}
+
+/* Navbar */
+.bta-navbar {
+    background: linear-gradient(135deg, var(--bta-navy-dark) 0%, var(--bta-navy) 100%);
+    box-shadow: 0 4px 16px rgba(9, 27, 51, 0.16);
+}
+
+.bta-brand-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background-color: var(--bta-orange);
+    color: #ffffff;
+    font-size: 1.2rem;
+}
+
+.bta-tagline-pill {
+    font-size: 0.75rem;
+    color: #cbd5e1;
+    letter-spacing: 0.02em;
+}
+
+/* Buttons */
+.btn-bta-primary {
+    background-color: var(--bta-navy);
+    border-color: var(--bta-navy);
+    color: #ffffff;
+    font-weight: 600;
+    border-radius: 0.55rem;
+    transition: all 0.18s ease;
+}
+
+.btn-bta-primary:hover,
+.btn-bta-primary:focus {
+    background-color: var(--bta-navy-light);
+    border-color: var(--bta-navy-light);
+    color: #ffffff;
+}
+
+.btn-bta-accent {
+    background-color: var(--bta-orange);
+    border-color: var(--bta-orange);
+    color: #ffffff;
+    font-weight: 600;
+    border-radius: 0.55rem;
+    transition: all 0.18s ease;
+}
+
+.btn-bta-accent:hover,
+.btn-bta-accent:focus {
+    background-color: var(--bta-orange-hover);
+    border-color: var(--bta-orange-hover);
+    color: #ffffff;
+}
+
+/* Cards & Badges */
+.bta-card {
+    background-color: var(--bta-surface);
+    border: 1px solid var(--bta-border);
+    border-radius: var(--bta-radius);
+    box-shadow: var(--bta-shadow);
+}
+
+.badge-role-passenger {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.badge-role-operator {
+    background-color: #ffedd5;
+    color: #c2410c;
+}
+
+.badge-role-admin {
+    background-color: #ede9fe;
+    color: #5b21b6;
+}
+
+.badge-status-active {
+    background-color: #dcfce7;
+    color: var(--bta-success);
+}
+
+.badge-status-inactive {
+    background-color: #fee2e2;
+    color: var(--bta-error);
+}
+
+/* Alerts */
+.alert-success {
+    border-left: 4px solid var(--bta-success);
+}
+
+.alert-danger,
+.alert-error {
+    border-left: 4px solid var(--bta-error);
+    background-color: #fef2f2;
+    color: #991b1b;
+    border-color: #fecaca;
+}
+
+/* Footer */
+.bta-footer {
+    flex-shrink: 0;
+    background-color: var(--bta-navy-dark);
+    color: #cbd5e1;
+    border-top: 3px solid var(--bta-orange);
+}
+
+.bta-footer a {
+    color: #f8fafc;
+    text-decoration: none;
+}
+
+.bta-footer a:hover {
+    color: var(--bta-orange);
+}

@@ -1,0 +1,12 @@
+"""Application configuration for operators."""
+
+from django.apps import AppConfig
+
+
+class OperatorsConfig(AppConfig):
+    """Bus operator profiles, verification, and fleet organization (future module)."""
+
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'apps.operators'
+    label = 'operators'
+    verbose_name = 'Operators'

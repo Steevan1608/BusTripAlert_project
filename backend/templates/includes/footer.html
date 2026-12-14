@@ -1,0 +1,26 @@
+<footer class="bta-footer py-4 mt-auto">
+    <div class="container">
+        <div class="row align-items-center gy-3">
+            <div class="col-md-6 text-center text-md-start">
+                <div class="d-inline-flex align-items-center gap-2 mb-1">
+                    <i class="bi bi-bus-front-fill text-warning"></i>
+                    <strong class="text-white">BusTripAlert</strong>
+                    <span class="text-secondary">|</span>
+                    <span class="small">Smart Bus Boarding Alert System</span>
+                </div>
+                <p class="small mb-0 text-secondary">Never Miss Your Bus Again! &bull; Built on Django &amp; MySQL.</p>
+            </div>
+            <div class="col-md-6 text-center text-md-end small">
+                {% if request.user.is_authenticated %}
+                    <a href="{% url request.user.get_dashboard_url_name %}" class="me-3">Dashboard</a>
+                    <a href="{% url 'accounts:profile' %}" class="me-3">My Profile</a>
+                    <a href="{% url 'accounts:logout' %}">Sign Out</a>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}" class="me-3">Login</a>
+                    <a href="{% url 'accounts:register' %}" class="me-3">Register</a>
+                    <a href="{% url 'accounts:forgot_password' %}">Reset Password</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</footer>
