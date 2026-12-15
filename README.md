@@ -80,6 +80,30 @@ The versioned API is mounted under `/api/v1/`. Existing unversioned API routes r
 - Legacy auto-approved seed routes were demoted because their route evidence and GPS provenance were not verifiable.
 - `seed_route_candidates` creates 30 draft AP-to-Hyderabad candidates without stops, coordinates, or approvals. These candidates do **not** satisfy the required 30 genuinely verified routes until authoritative data is entered and reviewed.
 
+#### Seeding local development/demo data
+
+For SQLite-only local development and API testing, run:
+
+```powershell
+python manage.py seed_demo_data
+```
+
+The command is idempotent and creates a separate, deterministically named dataset: 2 demo states, 14 districts, 16 cities, 15 Hyderabad localities, 30 bus stops, 30 draft routes, and 450 ordered route-stop relationships. Every generated record is marked `DEMO_TEST_DATA`, `UNVERIFIED`, and `NOT APPROVED`; generated GPS values are synthetic development coordinates, not verified real-world data. Demo bus stops are not approved pickup points, and route geometry is left empty.
+
+Public geography and route APIs intentionally do not publish these unverified records. Admin-only route views can inspect the seeded routes and their stop order, while eligibility and approval continue to fail until actual authoritative evidence is reviewed through the existing workflows. This dataset is for testing only and does not complete Stage 3 verification or Stage 4 route approval.
+
+#### Importing the bundled GTFS-style CSV data
+
+The repository includes a synthetic GTFS-style bus dataset at `backend/data/sample_gtfs/`. Import it idempotently with:
+
+```powershell
+Set-Location backend
+python manage.py migrate
+python manage.py import_gtfs_demo
+```
+
+The command imports agencies as demo operator profiles, routes, stops, trips, trip schedules, and cancellation/delay/detour alerts. All geography and route records remain `GTFS_DEMO_DATA`, unverified, and draft/pending. The sample has only three stops per route, so it does not satisfy the project's 15-distinct-stop route eligibility rule.
+
 #### Importing geography source data
 
 Use the existing SQLite database and the geography models. Prepare a UTF-8 CSV with exactly these columns:

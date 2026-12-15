@@ -23,6 +23,10 @@ urlpatterns = [
     path('api/v1/routes/', include('apps.routes.urls', namespace='routes_api_v1')),
     path('api/v1/geography/', include('apps.geography.urls', namespace='geography_api_v1')),
     path('api/v1/demo/', include('apps.demo.api_urls')),
+    path(
+        'api/v1/notifications/',
+        include('apps.notifications.urls', namespace='notifications_api_v1'),
+    ),
 
     # Backward-compatible health alias
     path('api/health/', HealthCheckAPIView.as_view(), name='api_health'),

@@ -1,0 +1,4 @@
+alert_id,route_id,trip_id,stop_id,alert_type,message,start_time,end_time
+A1,R1,T101,S2,DELAY,Bus 101 is delayed by 10 minutes,2026-12-15 08:10:00,2026-12-15 08:30:00
+A2,R1,T102,S3,CANCELLATION,Trip 102 has been cancelled,2026-12-15 17:00:00,2026-12-15 17:35:00
+A3,R2,T201,S5,DETOUR,Bus 202 is using a temporary detour,2026-12-15 09:20:00,2026-12-15 10:00:00

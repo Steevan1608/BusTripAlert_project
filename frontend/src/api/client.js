@@ -183,6 +183,10 @@ export const demoApi = {
   getStatus: () => apiClient.get('/api/v1/demo/status/'),
 };
 
+export const notificationApi = {
+  listAlerts: () => apiClient.get('/api/v1/notifications/alerts/'),
+};
+
 export const fleetApi = {
   list: () => apiClient.get('/api/v1/buses/'),
   create: (payload) => apiClient.post('/api/v1/buses/', payload),
