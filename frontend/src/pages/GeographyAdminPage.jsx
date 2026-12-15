@@ -3,6 +3,7 @@ import { geographyApi } from '../api/client';
 import { extractApiErrorMessage } from '../api/client';
 
 const RESOURCES = [
+  ['countries', 'Country'],
   ['states', 'State'],
   ['districts', 'District'],
   ['cities', 'City / Town / Village'],
@@ -13,11 +14,13 @@ const RESOURCES = [
 const EMPTY = {
   name: '',
   code: '',
+  country: '',
   state: '',
   district: '',
   city: '',
   locality: '',
   kind: 'CITY',
+  source_type: '',
   latitude: '',
   longitude: '',
   is_pickup: false,
@@ -25,7 +28,7 @@ const EMPTY = {
 
 export default function GeographyAdminPage() {
   const [data, setData] = useState({
-    states: [], districts: [], cities: [], locations: [], stops: [],
+    countries: [], states: [], districts: [], cities: [], locations: [], stops: [],
   });
   const [resource, setResource] = useState('states');
   const [record, setRecord] = useState(EMPTY);
@@ -59,17 +62,31 @@ export default function GeographyAdminPage() {
   const records = data[resource] || [];
   const hasCoordinates = ['cities', 'locations', 'stops'].includes(resource);
   const labels = useMemo(() => Object.fromEntries(RESOURCES), []);
+  const statesForCountry = data.states.filter(
+    (item) => !record.country || String(item.country || '') === String(record.country),
+  );
+  const districtsForState = data.districts.filter(
+    (item) => !record.state || String(item.state) === String(record.state),
+  );
+  const citiesForDistrict = data.cities.filter(
+    (item) => !record.district || String(item.district) === String(record.district),
+  );
+  const locationsForCity = data.locations.filter(
+    (item) => !record.city || String(item.city) === String(record.city),
+  );
 
   const beginEdit = (item) => {
     setEditing(item.id);
     setRecord({
       name: item.name || '',
       code: item.code || '',
+      country: item.country || '',
       state: item.state || '',
       district: item.district || '',
       city: item.city || '',
       locality: item.locality || '',
       kind: item.kind || (resource === 'locations' ? 'LOCALITY' : 'CITY'),
+      source_type: item.source_type || '',
       latitude: item.latitude || '',
       longitude: item.longitude || '',
       is_pickup: Boolean(item.is_pickup),
@@ -83,7 +100,7 @@ export default function GeographyAdminPage() {
     setError('');
     setMessage('');
     const payload = { ...record };
-    for (const key of ['state', 'district', 'city', 'locality']) {
+    for (const key of ['country', 'state', 'district', 'city', 'locality']) {
       if (payload[key]) payload[key] = Number(payload[key]);
       else delete payload[key];
     }
@@ -138,6 +155,22 @@ export default function GeographyAdminPage() {
     }
   };
 
+  const rejectRecord = async (item) => {
+    const reason = window.prompt('Enter the administrative rejection reason');
+    if (!reason?.trim()) return;
+    setError('');
+    setMessage('');
+    try {
+      const response = await geographyApi.adminReject(resource, item.id, {
+        rejection_reason: reason.trim(),
+      });
+      setMessage(response.data?.message || 'Geography record rejected.');
+      await load();
+    } catch (err) {
+      setError(extractApiErrorMessage(err, 'Could not reject this geography record.'));
+    }
+  };
+
   const relationField = (field, title, list, labelFn, required = true) => (
     <div className="col-md-6" key={field}>
       <label className="form-label">{title}</label>
@@ -145,7 +178,18 @@ export default function GeographyAdminPage() {
         className="form-select"
         required={required}
         value={record[field]}
-        onChange={(event) => setRecord({ ...record, [field]: event.target.value })}
+        onChange={(event) => {
+          const value = event.target.value;
+          const next = { ...record, [field]: value };
+          const descendants = {
+            country: ['state', 'district', 'city', 'locality'],
+            state: ['district', 'city', 'locality'],
+            district: ['city', 'locality'],
+            city: ['locality'],
+          }[field] || [];
+          descendants.forEach((key) => { next[key] = ''; });
+          setRecord(next);
+        }}
       >
         <option value="">Select {title.toLowerCase()}</option>
         {list.map((item) => (
@@ -214,7 +258,11 @@ export default function GeographyAdminPage() {
                         )}
                       </td>
                       <td>{item.city_name || item.district_name || item.state_name || item.code || '—'}</td>
-                      <td>{item.is_verified ? `Verified${item.verified_by ? ` by #${item.verified_by}` : ''}` : 'Needs review'}</td>
+                      <td>
+                        {item.verification_status || (item.is_verified ? 'VERIFIED' : 'UNVERIFIED')}
+                        {item.verified_by ? ` by #${item.verified_by}` : ''}
+                        {item.source_type && <span className="small text-muted d-block">Source type: {item.source_type}</span>}
+                      </td>
                       <td className="text-nowrap">
                         <button className="btn btn-sm btn-outline-primary me-1" type="button" onClick={() => beginEdit(item)}>Edit</button>
                         <button className="btn btn-sm btn-outline-success" type="button" onClick={() => {
@@ -226,6 +274,9 @@ export default function GeographyAdminPage() {
                           setGpsProvenance(item.gps_provenance || '');
                           setApprovePickup(Boolean(item.is_approved_pickup));
                         }}>Verify</button>
+                        <button className="btn btn-sm btn-outline-danger ms-1" type="button" onClick={() => rejectRecord(item)}>
+                          Reject
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -241,13 +292,14 @@ export default function GeographyAdminPage() {
             <div className="bta-card p-4 mb-4">
               <h2 className="h5 fw-bold">{editing ? 'Edit' : 'Create'} {labels[resource]}</h2>
               <form className="row g-3" onSubmit={submitRecord}>
-                {resource === 'districts' && relationField('state', 'State', data.states, (item) => item.name)}
-                {resource === 'cities' && relationField('district', 'District', data.districts, (item) => `${item.name}, ${item.state_name}`)}
-                {resource === 'locations' && relationField('city', 'City', data.cities, (item) => item.name)}
+                {resource === 'states' && relationField('country', 'Country', data.countries, (item) => item.name, false)}
+                {resource === 'districts' && relationField('state', 'State', statesForCountry, (item) => item.name)}
+                {resource === 'cities' && relationField('district', 'District', districtsForState, (item) => `${item.name}, ${item.state_name}`)}
+                {resource === 'locations' && relationField('city', 'City', citiesForDistrict, (item) => item.name)}
                 {resource === 'stops' && (
                   <>
-                    {relationField('city', 'City', data.cities, (item) => item.name)}
-                    {relationField('locality', 'Locality (optional)', data.locations, (item) => `${item.name}, ${item.city_name}`, false)}
+                    {relationField('city', 'City', citiesForDistrict, (item) => item.name)}
+                    {relationField('locality', 'Locality (optional)', locationsForCity, (item) => `${item.name}, ${item.city_name}`, false)}
                   </>
                 )}
                 {resource === 'states' && (
@@ -275,6 +327,7 @@ export default function GeographyAdminPage() {
                   <>
                     <div className="col-md-6"><label className="form-label">Stop code</label><input className="form-control" value={record.code} onChange={(e) => setRecord({ ...record, code: e.target.value })} /></div>
                     <div className="col-md-6 form-check mt-5"><input className="form-check-input" type="checkbox" checked={record.is_pickup} onChange={(e) => setRecord({ ...record, is_pickup: e.target.checked })} /><label className="form-check-label">Pickup point candidate</label></div>
+                    <div className="col-md-6"><label className="form-label">Source type</label><input className="form-control" value={record.source_type} onChange={(e) => setRecord({ ...record, source_type: e.target.value })} placeholder="Agency, CSV, or other source label" /></div>
                   </>
                 )}
                 {hasCoordinates && (

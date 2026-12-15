@@ -514,9 +514,83 @@ class RouteAdminApproveAPIView(APIView):
             )
         route.approval_status = Route.ApprovalStatus.APPROVED
         route.verification_status = 'VERIFIED'
-        route.save(update_fields=['approval_status', 'verification_status', 'updated_at'])
+        route.rejection_reason = ''
+        route.rejected_by = None
+        route.rejected_at = None
+        route.save(update_fields=[
+            'approval_status', 'verification_status', 'rejection_reason',
+            'rejected_by', 'rejected_at', 'updated_at',
+        ])
         return api_success(
             'Route approved successfully.',
+            {'route': RouteSerializer(route).data},
+        )
+
+
+class RouteSubmitAPIView(APIView):
+    permission_classes = [IsAuthenticated, IsOperator, IsApprovedOperator]
+
+    def post(self, request, pk):
+        route = Route.objects.filter(pk=pk).first()
+        if route is None:
+            return api_error('Route not found.', status_code=404)
+        if route.operator_id is None or route.operator.user_id != request.user.id:
+            return api_error('You do not own this route.', status_code=403)
+        eligibility = route.eligibility()
+        if (
+            route.verification_status != 'VERIFIED'
+            or not route.verified_by_id
+            or not route.provenance.strip()
+            or not route.provenance_name.strip()
+            or not route.verification_notes.strip()
+        ):
+            return api_error(
+                'Route evidence must be verified before submission.',
+                {'eligibility': eligibility},
+                400,
+            )
+        if not eligibility['eligible']:
+            return api_error(
+                'Route does not meet submission eligibility requirements.',
+                {'eligibility': eligibility},
+                400,
+            )
+        route.approval_status = Route.ApprovalStatus.PENDING
+        route.rejection_reason = ''
+        route.rejected_by = None
+        route.rejected_at = None
+        route.save(update_fields=[
+            'approval_status', 'rejection_reason', 'rejected_by', 'rejected_at', 'updated_at',
+        ])
+        return api_success(
+            'Route submitted for administrator approval.',
+            {'route': RouteSerializer(route).data},
+        )
+
+
+class RouteAdminRejectAPIView(APIView):
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def post(self, request, pk):
+        route = Route.objects.filter(pk=pk).first()
+        if route is None:
+            return api_error('Route not found.', status_code=404)
+        reason = _required_text(request.data.get('rejection_reason'), 4000)
+        if reason is None:
+            return api_error(
+                'A rejection reason is required.',
+                {'rejection_reason': ['Provide concise rejection evidence.']},
+                400,
+            )
+        route.approval_status = Route.ApprovalStatus.REJECTED
+        route.rejection_reason = reason
+        route.rejected_by = request.user
+        route.rejected_at = timezone.now()
+        route.save(update_fields=[
+            'approval_status', 'rejection_reason', 'rejected_by', 'rejected_at', 'updated_at',
+        ])
+        return api_success(
+            'Route rejected.',
             {'route': RouteSerializer(route).data},
         )
 

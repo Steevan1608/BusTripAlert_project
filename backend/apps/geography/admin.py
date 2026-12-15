@@ -1,6 +1,13 @@
 from django.contrib import admin
 
-from apps.geography.models import BusStop, City, District, Locality, State
+from apps.geography.models import BusStop, City, Country, District, Locality, State
+
+
+@admin.register(Country)
+class CountryAdmin(admin.ModelAdmin):
+    list_display = ('name', 'code', 'is_verified', 'is_active')
+    list_filter = ('is_verified', 'is_active')
+    search_fields = ('name', 'code')
 
 
 @admin.register(State)

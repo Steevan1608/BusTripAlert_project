@@ -8,10 +8,11 @@ from rest_framework.views import APIView
 
 from apps.accounts.api_views import api_error, api_success
 from apps.accounts.permissions import IsAdminRole
-from apps.geography.models import BusStop, City, District, Locality, State
+from apps.geography.models import BusStop, City, Country, District, Locality, State
 from apps.geography.serializers import (
     BusStopSerializer,
     CitySerializer,
+    CountrySerializer,
     DistrictSerializer,
     LocalitySerializer,
     StateSerializer,
@@ -145,6 +146,22 @@ def _verified_geo_queryset(queryset, model):
     return queryset
 
 
+def _paginated(qs, request):
+    try:
+        page = max(int(request.query_params.get('page', 1)), 1)
+        page_size = min(max(int(request.query_params.get('page_size', 50)), 1), 200)
+    except (TypeError, ValueError):
+        return qs[:200], {'page': 1, 'page_size': 200, 'count': qs.count()}
+    count = qs.count()
+    start = (page - 1) * page_size
+    return qs[start:start + page_size], {
+        'page': page,
+        'page_size': page_size,
+        'count': count,
+        'total_pages': (count + page_size - 1) // page_size,
+    }
+
+
 class GeographyListAPIView(APIView):
     permission_classes = [AllowAny]
     model = None
@@ -156,10 +173,32 @@ class GeographyListAPIView(APIView):
         search = (request.query_params.get('search') or '').strip()
         if search:
             qs = qs.filter(name__icontains=search)
+        for param, lookup in (
+            ('country', 'country_id'),
+            ('state', 'state_id'),
+            ('district', 'district_id'),
+            ('city', 'city_id'),
+        ):
+            value = (request.query_params.get(param) or '').strip()
+            if value and hasattr(self.model, param if param != 'country' else 'country'):
+                try:
+                    qs = qs.filter(**{lookup: int(value)})
+                except ValueError:
+                    pass
+        kind = (request.query_params.get('kind') or '').strip().upper()
+        if kind and hasattr(self.model, 'kind'):
+            qs = qs.filter(kind=kind)
+        qs, pagination = _paginated(qs, request)
         return api_success(
             f'{self.label} retrieved successfully.',
-            {self.label.lower(): self.serializer_class(qs, many=True).data},
+            {self.label.lower(): self.serializer_class(qs, many=True).data, 'pagination': pagination},
         )
+
+
+class CountryListAPIView(GeographyListAPIView):
+    model = Country
+    serializer_class = CountrySerializer
+    label = 'Countries'
 
 
 class StateListAPIView(GeographyListAPIView):
@@ -178,6 +217,107 @@ class CityListAPIView(GeographyListAPIView):
     model = City
     serializer_class = CitySerializer
     label = 'Cities'
+
+
+class TownListAPIView(GeographyListAPIView):
+    model = City
+    serializer_class = CitySerializer
+    label = 'Towns'
+
+    def get(self, request):
+        qs = _verified_geo_queryset(City.objects.filter(kind=City.LocationKind.TOWN), City)
+        search = (request.query_params.get('search') or '').strip()
+        if search:
+            qs = qs.filter(name__icontains=search)
+        district = (request.query_params.get('district') or '').strip()
+        if district:
+            try:
+                qs = qs.filter(district_id=int(district))
+            except ValueError:
+                pass
+        qs, pagination = _paginated(qs, request)
+        return api_success(
+            'Towns retrieved successfully.',
+            {'towns': CitySerializer(qs, many=True).data, 'pagination': pagination},
+        )
+
+
+class VillageListAPIView(GeographyListAPIView):
+    model = City
+    serializer_class = CitySerializer
+    label = 'Villages'
+
+    def get(self, request):
+        qs = _verified_geo_queryset(City.objects.filter(kind=City.LocationKind.VILLAGE), City)
+        search = (request.query_params.get('search') or '').strip()
+        if search:
+            qs = qs.filter(name__icontains=search)
+        district = (request.query_params.get('district') or '').strip()
+        if district:
+            try:
+                qs = qs.filter(district_id=int(district))
+            except ValueError:
+                pass
+        qs, pagination = _paginated(qs, request)
+        return api_success(
+            'Villages retrieved successfully.',
+            {'villages': CitySerializer(qs, many=True).data, 'pagination': pagination},
+        )
+
+
+class GeographyDemoAPIView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        demo_records = {'provenance': 'GEOGRAPHY_DEMO_DATA'}
+        return api_success(
+            'Synthetic geography demo data retrieved. These records are not verified real-world locations.',
+            {
+                'is_demo_data': True,
+                'warning': 'Synthetic demonstration records only. Not verified, not for bookings, and have no real GPS coordinates.',
+                'states': StateSerializer(
+                    State.objects.filter(**demo_records, name__startswith='Demo State').order_by('name'),
+                    many=True,
+                ).data,
+                'districts': DistrictSerializer(
+                    District.objects.filter(**demo_records, name__startswith='Demo District')
+                    .select_related('state')
+                    .order_by('name'),
+                    many=True,
+                ).data,
+                'cities': CitySerializer(
+                    City.objects.filter(**demo_records, name__startswith='Demo City')
+                    .select_related('district', 'district__state')
+                    .order_by('name'),
+                    many=True,
+                ).data,
+                'localities': LocalitySerializer(
+                    Locality.objects.filter(**demo_records, name__startswith='Demo Locality')
+                    .select_related('city')
+                    .order_by('name'),
+                    many=True,
+                ).data,
+                'stops': BusStopSerializer(
+                    BusStop.objects.filter(**demo_records, name__startswith='Demo Bus Stop')
+                    .select_related('city', 'locality')
+                    .order_by('name'),
+                    many=True,
+                ).data,
+                'csv_stops': BusStopSerializer(
+                    BusStop.objects.filter(
+                        source_type='DEMO_DATA',
+                        provenance='DEMO_DATA',
+                        is_active=True,
+                    )
+                    .select_related(
+                        'city__district__state__country',
+                        'locality',
+                    )
+                    .order_by('name', 'code'),
+                    many=True,
+                ).data,
+            },
+        )
 
 
 class LocationListAPIView(GeographyListAPIView):
@@ -200,9 +340,16 @@ class StopListAPIView(APIView):
             qs = qs.filter(Q(name__icontains=search) | Q(code__icontains=search))
         if city:
             qs = qs.filter(city__name__icontains=city)
+        district = (request.query_params.get('district') or '').strip()
+        if district:
+            try:
+                qs = qs.filter(city__district_id=int(district))
+            except ValueError:
+                pass
+        qs, pagination = _paginated(qs, request)
         return api_success(
             'Bus stops retrieved successfully.',
-            {'stops': BusStopSerializer(qs, many=True).data},
+            {'stops': BusStopSerializer(qs, many=True).data, 'pagination': pagination},
         )
 
 
@@ -276,6 +423,7 @@ class GeographyAdminCreateAPIView(APIView):
 
     def post(self, request, model_name):
         models = {
+            'countries': Country,
             'states': State,
             'districts': District,
             'cities': City,
@@ -283,6 +431,7 @@ class GeographyAdminCreateAPIView(APIView):
             'stops': BusStop,
         }
         serializer_map = {
+            'countries': CountrySerializer,
             'states': StateSerializer,
             'districts': DistrictSerializer,
             'cities': CitySerializer,
@@ -313,6 +462,7 @@ class GeographyAdminUpdateAPIView(APIView):
 
     def patch(self, request, model_name, pk):
         models = {
+            'countries': Country,
             'states': State,
             'districts': District,
             'cities': City,
@@ -326,6 +476,7 @@ class GeographyAdminUpdateAPIView(APIView):
         if obj is None:
             return api_error('Geography record not found.', status_code=404)
         serializer_map = {
+            'countries': CountrySerializer,
             'states': StateSerializer,
             'districts': DistrictSerializer,
             'cities': CitySerializer,
@@ -349,6 +500,7 @@ class GeographyAdminListAPIView(APIView):
 
     def get(self, request):
         return api_success('Geography administration data retrieved.', {
+            'countries': CountrySerializer(Country.objects.all(), many=True).data,
             'states': StateSerializer(State.objects.all(), many=True).data,
             'districts': DistrictSerializer(
                 District.objects.select_related('state').all(),
@@ -374,6 +526,7 @@ class GeographyAdminVerifyAPIView(APIView):
 
     def post(self, request, model_name, pk):
         model_map = {
+            'countries': Country,
             'states': State,
             'districts': District,
             'cities': City,
@@ -478,4 +631,51 @@ class GeographyAdminVerifyAPIView(APIView):
                 'gps_provenance': getattr(obj, 'gps_provenance', ''),
                 'gps_source_name': getattr(obj, 'gps_source_name', ''),
             }},
+        )
+
+
+class GeographyAdminRejectAPIView(APIView):
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def post(self, request, model_name, pk):
+        model_map = {
+            'countries': Country,
+            'states': State,
+            'districts': District,
+            'cities': City,
+            'towns': City,
+            'villages': City,
+            'locations': Locality,
+            'stops': BusStop,
+        }
+        model = model_map.get(model_name)
+        if model is None:
+            return api_error('Unknown geography resource.', status_code=404)
+        obj = model.objects.filter(pk=pk).first()
+        if obj is None:
+            return api_error('Geography record not found.', status_code=404)
+        reason = _required_text(request.data.get('rejection_reason'), 4000)
+        if reason is None:
+            return api_error(
+                'A rejection reason is required.',
+                {'rejection_reason': ['Provide concise rejection evidence.']},
+                400,
+            )
+        obj.is_verified = False
+        obj.is_active = False
+        obj.rejection_reason = reason
+        obj.verified_by = None
+        obj.verified_at = None
+        if isinstance(obj, BusStop):
+            obj.is_approved_pickup = False
+        obj.save(update_fields=[
+            'is_verified', 'is_active', 'rejection_reason',
+            'verified_by', 'verified_at',
+            'is_approved_pickup' if isinstance(obj, BusStop) else 'updated_at',
+            'updated_at',
+        ])
+        return api_success(
+            'Geography record rejected and removed from public results.',
+            {'record': {'id': obj.pk, 'name': obj.name, 'is_active': obj.is_active,
+                        'is_verified': obj.is_verified, 'rejection_reason': obj.rejection_reason}},
         )

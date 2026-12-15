@@ -202,6 +202,9 @@ export const routeApi = {
   map: (id) => apiClient.get(`/api/v1/routes/${id}/map/`),
   eligibility: (id) => apiClient.get(`/api/v1/routes/${id}/eligibility/`),
   approve: (id) => apiClient.post(`/api/v1/routes/${id}/approve/`),
+  reject: (id, rejection_reason) =>
+    apiClient.post(`/api/v1/routes/${id}/reject/`, { rejection_reason }),
+  submit: (id) => apiClient.post(`/api/v1/routes/${id}/submit/`),
   verify: (id, payload) => apiClient.post(`/api/v1/routes/${id}/verify/`, payload),
   verifyStop: (routeId, stopId, payload) =>
     apiClient.post(`/api/v1/routes/${routeId}/stops/${stopId}/verify/`, payload),
@@ -210,6 +213,10 @@ export const routeApi = {
   remove: (id) => apiClient.delete(`/api/v1/routes/${id}/`),
   listStops: (routeId) => apiClient.get(`/api/v1/routes/${routeId}/stops/`),
   createStop: (routeId, payload) => apiClient.post(`/api/v1/routes/${routeId}/stops/`, payload),
+  removeStop: (routeId, stopId) =>
+    apiClient.delete(`/api/v1/routes/${routeId}/stops/${stopId}/`),
+  reorderStops: (routeId, stopIds) =>
+    apiClient.post(`/api/v1/routes/${routeId}/stops/reorder/`, { stop_ids: stopIds }),
   listSchedules: () => apiClient.get('/api/v1/routes/schedules/'),
   createSchedule: (payload) => apiClient.post('/api/v1/routes/schedules/', payload),
   updateSchedule: (id, payload) => apiClient.patch(`/api/v1/routes/schedules/${id}/`, payload),
@@ -217,6 +224,7 @@ export const routeApi = {
 };
 
 export const geographyApi = {
+  demo: () => apiClient.get('/api/v1/geography/demo/'),
   adminList: () => apiClient.get('/api/v1/geography/admin/'),
   states: (search = '') =>
     apiClient.get('/api/v1/geography/states/', { params: search ? { search } : {} }),
@@ -242,6 +250,24 @@ export const geographyApi = {
     apiClient.patch(`/api/v1/geography/admin/${modelName}/${id}/`, payload),
   adminVerify: (modelName, id, payload) =>
     apiClient.post(`/api/v1/geography/admin/${modelName}/${id}/verify/`, payload),
+  adminReject: (modelName, id, payload) =>
+    apiClient.post(`/api/v1/geography/admin/${modelName}/${id}/reject/`, payload),
+  countries: (search = '') =>
+    apiClient.get('/api/v1/geography/countries/', { params: search ? { search } : {} }),
+  towns: (district = '', search = '') =>
+    apiClient.get('/api/v1/geography/towns/', {
+      params: { ...(district ? { district } : {}), ...(search ? { search } : {}) },
+    }),
+  villages: (district = '', search = '') =>
+    apiClient.get('/api/v1/geography/villages/', {
+      params: { ...(district ? { district } : {}), ...(search ? { search } : {}) },
+    }),
+};
+
+export const bookingApi = {
+  listJourneyRequests: () => apiClient.get('/api/v1/bookings/journey-requests/'),
+  createJourneyRequest: (payload) =>
+    apiClient.post('/api/v1/bookings/journey-requests/', payload),
 };
 
 export function extractApiErrorMessage(err, fallback = 'Request failed.') {

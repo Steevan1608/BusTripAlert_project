@@ -1,0 +1,46 @@
+name,code,country,state,district,city,locality,latitude,longitude,source_type,verification_status
+MGBS Hyderabad,TS-HYD-001,India,Telangana,Hyderabad,Hyderabad,Imlibun,,,DEMO_DATA,UNVERIFIED
+JBS Secunderabad,TS-HYD-002,India,Telangana,Hyderabad,Secunderabad,Secunderabad,,,DEMO_DATA,UNVERIFIED
+Kukatpally Bus Stop,TS-HYD-003,India,Telangana,Medchal-Malkajgiri,Hyderabad,Kukatpally,,,DEMO_DATA,UNVERIFIED
+Miyapur Bus Stop,TS-HYD-004,India,Telangana,Medchal-Malkajgiri,Hyderabad,Miyapur,,,DEMO_DATA,UNVERIFIED
+Ameerpet Bus Stop,TS-HYD-005,India,Telangana,Hyderabad,Hyderabad,Ameerpet,,,DEMO_DATA,UNVERIFIED
+LB Nagar Bus Stop,TS-HYD-006,India,Telangana,Rangareddy,Hyderabad,LB Nagar,,,DEMO_DATA,UNVERIFIED
+Dilsukhnagar Bus Stop,TS-HYD-007,India,Telangana,Hyderabad,Hyderabad,Dilsukhnagar,,,DEMO_DATA,UNVERIFIED
+Uppal Bus Stop,TS-HYD-008,India,Telangana,Medchal-Malkajgiri,Hyderabad,Uppal,,,DEMO_DATA,UNVERIFIED
+Mehdipatnam Bus Stop,TS-HYD-009,India,Telangana,Hyderabad,Hyderabad,Mehdipatnam,,,DEMO_DATA,UNVERIFIED
+Gachibowli Bus Stop,TS-HYD-010,India,Telangana,Rangareddy,Hyderabad,Gachibowli,,,DEMO_DATA,UNVERIFIED
+Madhapur Bus Stop,TS-HYD-011,India,Telangana,Rangareddy,Hyderabad,Madhapur,,,DEMO_DATA,UNVERIFIED
+Kondapur Bus Stop,TS-HYD-012,India,Telangana,Rangareddy,Hyderabad,Kondapur,,,DEMO_DATA,UNVERIFIED
+Hitech City Bus Stop,TS-HYD-013,India,Telangana,Rangareddy,Hyderabad,Hitech City,,,DEMO_DATA,UNVERIFIED
+Begumpet Bus Stop,TS-HYD-014,India,Telangana,Hyderabad,Hyderabad,Begumpet,,,DEMO_DATA,UNVERIFIED
+Tarnaka Bus Stop,TS-HYD-015,India,Telangana,Hyderabad,Hyderabad,Tarnaka,,,DEMO_DATA,UNVERIFIED
+Warangal Bus Station,TS-WGL-001,India,Telangana,Warangal,Warangal,Central Area,,,DEMO_DATA,UNVERIFIED
+Nizamabad Bus Station,TS-NZB-001,India,Telangana,Nizamabad,Nizamabad,Central Area,,,DEMO_DATA,UNVERIFIED
+Karimnagar Bus Station,TS-KRM-001,India,Telangana,Karimnagar,Karimnagar,Central Area,,,DEMO_DATA,UNVERIFIED
+Khammam Bus Station,TS-KHM-001,India,Telangana,Khammam,Khammam,Central Area,,,DEMO_DATA,UNVERIFIED
+Mahbubnagar Bus Station,TS-MBN-001,India,Telangana,Mahbubnagar,Mahbubnagar,Central Area,,,DEMO_DATA,UNVERIFIED
+Siddipet Bus Station,TS-SDP-001,India,Telangana,Siddipet,Siddipet,Central Area,,,DEMO_DATA,UNVERIFIED
+Suryapet Bus Station,TS-SYP-001,India,Telangana,Suryapet,Suryapet,Central Area,,,DEMO_DATA,UNVERIFIED
+Adilabad Bus Station,TS-ADB-001,India,Telangana,Adilabad,Adilabad,Central Area,,,DEMO_DATA,UNVERIFIED
+Mancherial Bus Station,TS-MCL-001,India,Telangana,Mancherial,Mancherial,Central Area,,,DEMO_DATA,UNVERIFIED
+Nalgonda Bus Station,TS-NLG-001,India,Telangana,Nalgonda,Nalgonda,Central Area,,,DEMO_DATA,UNVERIFIED
+Pandit Nehru Bus Station,AP-VJA-001,India,Andhra Pradesh,Krishna,Vijayawada,Krishna Lanka,,,DEMO_DATA,UNVERIFIED
+Guntur Bus Station,AP-GNT-001,India,Andhra Pradesh,Guntur,Guntur,Central Area,,,DEMO_DATA,UNVERIFIED
+Ongole Bus Station,AP-ONG-001,India,Andhra Pradesh,Prakasam,Ongole,Central Area,,,DEMO_DATA,UNVERIFIED
+Nellore Bus Station,AP-NLR-001,India,Andhra Pradesh,SPSR Nellore,Nellore,Central Area,,,DEMO_DATA,UNVERIFIED
+Tirupati Central Bus Station,AP-TPT-001,India,Andhra Pradesh,Tirupati,Tirupati,Central Area,,,DEMO_DATA,UNVERIFIED
+Kurnool Bus Station,AP-KNL-001,India,Andhra Pradesh,Kurnool,Kurnool,Central Area,,,DEMO_DATA,UNVERIFIED
+Kadapa Bus Station,AP-KDP-001,India,Andhra Pradesh,YSR Kadapa,Kadapa,Central Area,,,DEMO_DATA,UNVERIFIED
+Nandyal Bus Station,AP-NDL-001,India,Andhra Pradesh,Nandyal,Nandyal,Central Area,,,DEMO_DATA,UNVERIFIED
+Rajahmundry Bus Station,AP-RJY-001,India,Andhra Pradesh,East Godavari,Rajahmundry,Central Area,,,DEMO_DATA,UNVERIFIED
+Kakinada Bus Station,AP-KKD-001,India,Andhra Pradesh,Kakinada,Kakinada,Central Area,,,DEMO_DATA,UNVERIFIED
+Eluru Bus Station,AP-ELR-001,India,Andhra Pradesh,Eluru,Eluru,Central Area,,,DEMO_DATA,UNVERIFIED
+Visakhapatnam Bus Station,AP-VSKP-001,India,Andhra Pradesh,Visakhapatnam,Visakhapatnam,Maddilapalem,,,DEMO_DATA,UNVERIFIED
+Anantapur Bus Station,AP-ATP-001,India,Andhra Pradesh,Ananthapuramu,Anantapur,Central Area,,,DEMO_DATA,UNVERIFIED
+Machilipatnam Bus Station,AP-MTM-001,India,Andhra Pradesh,Krishna,Machilipatnam,Central Area,,,DEMO_DATA,UNVERIFIED
+Chittoor Bus Station,AP-CTR-001,India,Andhra Pradesh,Chittoor,Chittoor,Central Area,,,DEMO_DATA,UNVERIFIED
+Bhimavaram Bus Station,AP-BVR-001,India,Andhra Pradesh,West Godavari,Bhimavaram,Central Area,,,DEMO_DATA,UNVERIFIED
+Srikakulam Bus Station,AP-SKL-001,India,Andhra Pradesh,Srikakulam,Srikakulam,Central Area,,,DEMO_DATA,UNVERIFIED
+Vizianagaram Bus Station,AP-VZM-001,India,Andhra Pradesh,Vizianagaram,Vizianagaram,Central Area,,,DEMO_DATA,UNVERIFIED
+Tenali Bus Station,AP-TNL-001,India,Andhra Pradesh,Guntur,Tenali,Central Area,,,DEMO_DATA,UNVERIFIED
+Gudivada Bus Station,AP-GDV-001,India,Andhra Pradesh,Krishna,Gudivada,Central Area,,,DEMO_DATA,UNVERIFIED

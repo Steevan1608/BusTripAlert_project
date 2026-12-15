@@ -82,6 +82,7 @@ export default function RouteMasterPage() {
   const [stopNotes, setStopNotes] = useState({});
   const [gpsEvidence, setGpsEvidence] = useState({});
   const [gpsSourceNames, setGpsSourceNames] = useState({});
+  const [routeRejectionReason, setRouteRejectionReason] = useState('');
 
   const loadRoutes = async (search = '') => {
     setError('');
@@ -224,6 +225,39 @@ export default function RouteMasterPage() {
     }
   };
 
+  const submitRoute = async () => {
+    if (!selected) return;
+    setError('');
+    setMessage('');
+    try {
+      const response = await routeApi.submit(selected.id);
+      setMessage(response.data?.message || 'Route submitted.');
+      await loadRoutes(query);
+      await openRoute(response.data?.data?.route || selected);
+    } catch (err) {
+      setError(extractApiErrorMessage(err, 'Route could not be submitted.'));
+    }
+  };
+
+  const rejectRoute = async () => {
+    if (!selected) return;
+    if (!routeRejectionReason.trim()) {
+      setError('Provide a rejection reason.');
+      return;
+    }
+    setError('');
+    setMessage('');
+    try {
+      const response = await routeApi.reject(selected.id, routeRejectionReason);
+      setMessage(response.data?.message || 'Route rejected.');
+      await loadRoutes(query);
+      await openRoute(response.data?.data?.route || selected);
+      setRouteRejectionReason('');
+    } catch (err) {
+      setError(extractApiErrorMessage(err, 'Route could not be rejected.'));
+    }
+  };
+
   const reorderStops = async (fromIndex, toIndex) => {
     const reordered = [...stops];
     const [item] = reordered.splice(fromIndex, 1);
@@ -303,13 +337,38 @@ export default function RouteMasterPage() {
                   <span className="badge text-bg-secondary">{selected.approval_status}</span>
                 </div>
                 {isAdmin && (
+                  <div className="d-grid gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-success align-self-start"
+                      onClick={approveRoute}
+                      disabled={selected.approval_status === 'APPROVED' || !eligibility?.eligible}
+                    >
+                      {selected.approval_status === 'APPROVED' ? 'Approved' : 'Approve route'}
+                    </button>
+                    {selected.approval_status !== 'APPROVED' && (
+                      <>
+                        <input
+                          className="form-control form-control-sm"
+                          placeholder="Rejection reason"
+                          value={routeRejectionReason}
+                          onChange={(event) => setRouteRejectionReason(event.target.value)}
+                        />
+                        <button type="button" className="btn btn-sm btn-outline-danger" onClick={rejectRoute}>
+                          Reject route
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {!isAdmin && user?.role === 'OPERATOR' && selected.approval_status !== 'APPROVED' && (
                   <button
                     type="button"
-                    className="btn btn-sm btn-outline-success align-self-start"
-                    onClick={approveRoute}
-                    disabled={selected.approval_status === 'APPROVED' || !eligibility?.eligible}
+                    className="btn btn-sm btn-outline-primary align-self-start"
+                    onClick={submitRoute}
+                    disabled={!eligibility?.eligible}
                   >
-                    {selected.approval_status === 'APPROVED' ? 'Approved' : 'Approve route'}
+                    Submit for approval
                   </button>
                 )}
               </div>

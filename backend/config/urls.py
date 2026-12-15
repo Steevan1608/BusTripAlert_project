@@ -22,6 +22,7 @@ urlpatterns = [
     path('api/v1/buses/', include('apps.buses.urls', namespace='buses_api_v1')),
     path('api/v1/routes/', include('apps.routes.urls', namespace='routes_api_v1')),
     path('api/v1/geography/', include('apps.geography.urls', namespace='geography_api_v1')),
+    path('api/v1/bookings/', include('apps.bookings.urls', namespace='bookings_api_v1')),
     path('api/v1/demo/', include('apps.demo.api_urls')),
     path(
         'api/v1/notifications/',

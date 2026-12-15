@@ -4,7 +4,7 @@ from django.apps import AppConfig
 
 
 class BookingsConfig(AppConfig):
-    """Ticket reservations, seat selection, and QR tickets (future module)."""
+    """Passenger journey selections; ticket reservations remain future work."""
 
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'apps.bookings'

@@ -11,7 +11,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
-from apps.geography.models import BusStop, City, District, Locality, State
+from apps.geography.models import BusStop, City, Country, District, Locality, State
 
 
 class GeographyAPITests(TestCase):
@@ -116,6 +116,127 @@ class GeographyAPITests(TestCase):
         self.assertEqual(stop_record['city'], self.city.id)
         self.assertEqual(stop_record['locality'], self.locality.id)
         self.assertTrue(stop_record['is_verified'])
+
+    def test_country_town_village_and_rejection_workflows(self):
+        admin = User.objects.create_user(
+            email='geo-stage3-admin@example.com',
+            password='GeoPass!2026',
+            role=User.Role.ADMIN,
+        )
+        country = Country.objects.create(
+            name='India',
+            code='IN',
+            is_verified=True,
+            verified_by=admin,
+            provenance='https://example.test/country',
+            provenance_name='Test country source',
+            verification_notes='Country source reviewed.',
+        )
+        town = City.objects.create(
+            district=self.district,
+            name='Stage Three Town',
+            kind=City.LocationKind.TOWN,
+            is_verified=True,
+            verified_by=admin,
+            provenance='https://example.test/town',
+            provenance_name='Test town source',
+            verification_notes='Town source reviewed.',
+        )
+        village = City.objects.create(
+            district=self.district,
+            name='Stage Three Village',
+            kind=City.LocationKind.VILLAGE,
+            is_verified=True,
+            verified_by=admin,
+            provenance='https://example.test/village',
+            provenance_name='Test village source',
+            verification_notes='Village source reviewed.',
+        )
+
+        public = APIClient()
+        countries = public.get('/api/v1/geography/countries/')
+        towns = public.get('/api/v1/geography/towns/')
+        villages = public.get('/api/v1/geography/villages/')
+        self.assertEqual(countries.status_code, 200)
+        self.assertIn(country.code, [item['code'] for item in countries.data['data']['countries']])
+        self.assertIn(town.name, [item['name'] for item in towns.data['data']['towns']])
+        self.assertIn(village.name, [item['name'] for item in villages.data['data']['villages']])
+
+        admin_client = APIClient()
+        admin_client.force_authenticate(user=admin)
+        rejected = admin_client.post(
+            f'/api/v1/geography/admin/cities/{town.id}/reject/',
+            {'rejection_reason': 'Source evidence was insufficient.'},
+            format='json',
+        )
+        self.assertEqual(rejected.status_code, 200)
+        town.refresh_from_db()
+        self.assertFalse(town.is_active)
+        self.assertFalse(town.is_verified)
+        self.assertEqual(town.rejection_reason, 'Source evidence was insufficient.')
+
+    def test_geography_demo_seed_is_repeat_safe_and_separate_from_verified_lists(self):
+        call_command('seed_geography_demo', verbosity=0)
+        call_command('seed_geography_demo', verbosity=0)
+
+        response = self.client_api.get('/api/v1/geography/demo/')
+        self.assertEqual(response.status_code, 200)
+        demo = response.data['data']
+        self.assertTrue(demo['is_demo_data'])
+        self.assertEqual(len(demo['states']), 15)
+        self.assertEqual(len(demo['districts']), 15)
+        self.assertEqual(len(demo['cities']), 15)
+        self.assertEqual(len(demo['localities']), 15)
+        self.assertEqual(len(demo['stops']), 15)
+        self.assertTrue(all(not item['is_verified'] for item in demo['stops']))
+        self.assertTrue(all(item['latitude'] is None for item in demo['stops']))
+        self.assertTrue(all(not item['is_approved_pickup'] for item in demo['stops']))
+
+        public_stops = self.client_api.get('/api/v1/geography/stops/')
+        public_stop_ids = [item['id'] for item in public_stops.data['data']['stops']]
+        self.assertTrue(all(item['id'] not in public_stop_ids for item in demo['stops']))
+
+    def test_csv_import_exposes_requested_stops_as_unverified_demo_candidates(self):
+        call_command('import_geography_csv_demo', verbosity=0)
+        call_command('import_geography_csv_demo', verbosity=0)
+
+        response = self.client_api.get('/api/v1/geography/demo/')
+        self.assertEqual(response.status_code, 200)
+        csv_stops = response.data['data']['csv_stops']
+        requested = {stop['name']: stop for stop in csv_stops}
+        pickup = requested['Pandit Nehru Bus Station']
+        destination = requested['MGBS Hyderabad']
+        for stop in (pickup, destination):
+            self.assertEqual(stop['source_type'], 'DEMO_DATA')
+            self.assertEqual(stop['verification_status'], 'UNVERIFIED')
+            self.assertFalse(stop['is_verified'])
+            self.assertFalse(stop['is_approved_pickup'])
+            self.assertIsNone(stop['latitude'])
+            self.assertIsNone(stop['longitude'])
+
+        public_stops = self.client_api.get('/api/v1/geography/stops/')
+        public_ids = {stop['id'] for stop in public_stops.data['data']['stops']}
+        self.assertNotIn(pickup['id'], public_ids)
+        self.assertNotIn(destination['id'], public_ids)
+
+    def test_csv_reimport_preserves_administrator_verification_and_pickup_decisions(self):
+        call_command('import_geography_csv_demo', verbosity=0)
+        stop = BusStop.objects.get(code='AP-VJA-001')
+        stop.is_verified = True
+        stop.is_approved_pickup = True
+        stop.verified_by = self.verifier
+        stop.provenance = 'https://example.test/verified-stop'
+        stop.provenance_name = 'Administrator-reviewed source'
+        stop.verification_notes = 'Verified in the admin workflow.'
+        stop.save()
+
+        call_command('import_geography_csv_demo', verbosity=0)
+        stop.refresh_from_db()
+        self.assertTrue(stop.is_verified)
+        self.assertTrue(stop.is_approved_pickup)
+        self.assertEqual(stop.verified_by, self.verifier)
+        self.assertEqual(stop.provenance, 'https://example.test/verified-stop')
+        self.assertEqual(stop.provenance_name, 'Administrator-reviewed source')
 
     def test_pickup_points_only_return_approved_verified_stops(self):
         response = self.client_api.get('/api/v1/geography/pickup-points/')

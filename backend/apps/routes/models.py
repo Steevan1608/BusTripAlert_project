@@ -48,6 +48,15 @@ class Route(models.Model):
     provenance = models.CharField(max_length=300, blank=True, default='')
     provenance_name = models.CharField(max_length=150, blank=True, default='')
     verification_notes = models.TextField(blank=True, default='')
+    rejection_reason = models.TextField(blank=True, default='')
+    rejected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='rejected_routes',
+    )
+    rejected_at = models.DateTimeField(null=True, blank=True)
     geometry = models.JSONField(default=dict, blank=True)
     verified_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

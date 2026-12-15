@@ -9,6 +9,8 @@ from django.db.models.functions import Lower
 class GeoValidatedModel(models.Model):
     is_verified = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
+    source_type = models.CharField(max_length=50, blank=True, default='')
+    rejection_reason = models.TextField(blank=True, default='')
     provenance = models.CharField(
         max_length=300,
         blank=True,
@@ -31,8 +33,36 @@ class GeoValidatedModel(models.Model):
     class Meta:
         abstract = True
 
+    @property
+    def verification_status(self):
+        if self.rejection_reason:
+            return 'REJECTED'
+        return 'VERIFIED' if self.is_verified else 'UNVERIFIED'
+
+
+class Country(GeoValidatedModel):
+    name = models.CharField(max_length=120, unique=True)
+    code = models.CharField(max_length=10, unique=True)
+
+    class Meta:
+        ordering = ['name']
+        constraints = [
+            models.UniqueConstraint(Lower('name'), name='uniq_geography_country_name_ci'),
+            models.UniqueConstraint(Lower('code'), name='uniq_geography_country_code_ci'),
+        ]
+
+    def __str__(self):
+        return self.name
+
 
 class State(GeoValidatedModel):
+    country = models.ForeignKey(
+        Country,
+        on_delete=models.PROTECT,
+        related_name='states',
+        null=True,
+        blank=True,
+    )
     name = models.CharField(max_length=120, unique=True)
     code = models.CharField(max_length=10, unique=True)
 

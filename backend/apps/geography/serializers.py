@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.geography.models import BusStop, City, District, Locality, State
+from apps.geography.models import BusStop, City, Country, District, Locality, State
 
 
 class GeographySerializer(serializers.ModelSerializer):
@@ -64,7 +64,10 @@ class GeographySerializer(serializers.ModelSerializer):
         return attrs
 
     def update(self, instance, validated_data):
-        identity_fields = ('name', 'code', 'state', 'district', 'city', 'kind', 'provenance')
+        identity_fields = (
+            'name', 'code', 'state', 'district', 'city', 'kind',
+            'provenance', 'source_type',
+        )
         coordinate_fields = ('latitude', 'longitude')
         identity_changed = any(
             field in validated_data and validated_data[field] != getattr(instance, field)
@@ -89,11 +92,31 @@ class GeographySerializer(serializers.ModelSerializer):
         return instance
 
 
+class CountrySerializer(GeographySerializer):
+    class Meta:
+        model = Country
+        fields = (
+            'id', 'name', 'code', 'is_verified', 'verification_status', 'is_active',
+            'source_type', 'provenance', 'provenance_name', 'verification_notes',
+            'verified_by', 'verified_at',
+        )
+        read_only_fields = (
+            'is_verified', 'provenance_name', 'verification_notes',
+            'verified_by', 'verified_at',
+        )
+
+    def validate_code(self, value):
+        return value.strip().upper()
+
+
 class StateSerializer(GeographySerializer):
+    country_name = serializers.CharField(source='country.name', read_only=True, allow_null=True)
+
     class Meta:
         model = State
         fields = (
-            'id', 'name', 'code', 'is_verified', 'is_active', 'provenance',
+            'id', 'country', 'country_name', 'name', 'code', 'is_verified',
+            'verification_status', 'is_active', 'source_type', 'provenance',
             'provenance_name', 'verification_notes', 'verified_by', 'verified_at',
         )
         read_only_fields = (
@@ -111,7 +134,8 @@ class DistrictSerializer(GeographySerializer):
     class Meta:
         model = District
         fields = (
-            'id', 'state', 'state_name', 'name', 'is_verified', 'is_active',
+            'id', 'state', 'state_name', 'name', 'is_verified',
+            'verification_status', 'is_active', 'source_type',
             'provenance', 'provenance_name', 'verification_notes',
             'verified_by', 'verified_at',
         )
@@ -129,7 +153,8 @@ class CitySerializer(GeographySerializer):
         model = City
         fields = (
             'id', 'district', 'district_name', 'state_name', 'name', 'kind',
-            'latitude', 'longitude', 'is_verified', 'is_active', 'provenance',
+            'latitude', 'longitude', 'is_verified', 'verification_status',
+            'is_active', 'source_type', 'provenance',
             'provenance_name', 'verification_notes', 'gps_provenance',
             'gps_source_name', 'verified_by', 'verified_at',
         )
@@ -146,7 +171,8 @@ class LocalitySerializer(GeographySerializer):
         model = Locality
         fields = (
             'id', 'city', 'city_name', 'name', 'kind', 'latitude',
-            'longitude', 'is_verified', 'is_active', 'provenance',
+            'longitude', 'is_verified', 'verification_status', 'is_active',
+            'source_type', 'provenance',
             'provenance_name', 'verification_notes', 'gps_provenance',
             'gps_source_name', 'verified_by', 'verified_at',
         )
@@ -162,13 +188,22 @@ class LocalitySerializer(GeographySerializer):
 class BusStopSerializer(GeographySerializer):
     city_name = serializers.CharField(source='city.name', read_only=True)
     locality_name = serializers.CharField(source='locality.name', read_only=True, allow_null=True)
+    district_name = serializers.CharField(source='city.district.name', read_only=True)
+    state_name = serializers.CharField(source='city.district.state.name', read_only=True)
+    country_name = serializers.SerializerMethodField()
+
+    def get_country_name(self, obj):
+        country = obj.city.district.state.country
+        return country.name if country else ''
 
     class Meta:
         model = BusStop
         fields = (
-            'id', 'city', 'city_name', 'locality', 'locality_name', 'name',
+            'id', 'city', 'city_name', 'district_name', 'state_name',
+            'country_name', 'locality', 'locality_name', 'name',
             'code', 'latitude', 'longitude', 'is_pickup', 'is_approved_pickup',
-            'is_verified', 'is_active', 'provenance', 'gps_provenance',
+            'is_verified', 'verification_status', 'is_active', 'source_type',
+            'provenance', 'gps_provenance',
             'provenance_name', 'verification_notes', 'gps_source_name',
             'verified_by', 'verified_at',
         )

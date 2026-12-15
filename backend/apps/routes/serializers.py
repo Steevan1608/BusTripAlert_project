@@ -140,6 +140,9 @@ class RouteSerializer(serializers.ModelSerializer):
             'provenance',
             'provenance_name',
             'verification_notes',
+            'rejection_reason',
+            'rejected_by',
+            'rejected_at',
             'geometry',
             'geometry_provenance',
             'geometry_source_name',
@@ -160,6 +163,7 @@ class RouteSerializer(serializers.ModelSerializer):
             'geometry_provenance', 'geometry_source_name',
             'geometry_verified_by', 'geometry_verified_at',
             'verified_by', 'verified_at', 'eligibility', 'created_at', 'updated_at',
+            'rejection_reason', 'rejected_by', 'rejected_at',
         )
 
     def get_eligibility(self, obj):

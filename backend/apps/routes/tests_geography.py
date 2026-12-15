@@ -250,6 +250,53 @@ class RouteMasterAPITests(TestCase):
         self.assertIn('At least 15 ordered stops are required.', eligibility['reasons'])
         self.assertIn('At least 13 intermediate stops are required.', eligibility['reasons'])
 
+    def test_route_submit_and_admin_reject_workflows(self):
+        route = self.create_eligible_route()
+        route.approval_status = Route.ApprovalStatus.DRAFT
+        route.save(update_fields=['approval_status'])
+        operator_user = User.objects.create_user(
+            email='stage4-submit@example.com',
+            password='SubmitPass!2026',
+            role=User.Role.OPERATOR,
+        )
+        from apps.operators.models import OperatorProfile
+        profile = OperatorProfile.objects.create(
+            user=operator_user,
+            company_name='Stage Four Operator',
+            license_number='STAGE4-001',
+            approval_status=OperatorProfile.ApprovalStatus.APPROVED,
+        )
+        route.operator = profile
+        route.save(update_fields=['operator'])
+
+        passenger = APIClient()
+        passenger.force_authenticate(user=User.objects.create_user(
+            email='stage4-passenger@example.com',
+            password='PassengerStrong!2026',
+        ))
+        unauthorized = passenger.post(f'/api/v1/routes/{route.id}/reject/', {
+            'rejection_reason': 'Not authorized.',
+        })
+        self.assertEqual(unauthorized.status_code, 403)
+
+        operator = APIClient()
+        operator.force_authenticate(user=operator_user)
+        submitted = operator.post(f'/api/v1/routes/{route.id}/submit/')
+        self.assertEqual(submitted.status_code, 200)
+        route.refresh_from_db()
+        self.assertEqual(route.approval_status, Route.ApprovalStatus.PENDING)
+
+        admin = APIClient()
+        admin.force_authenticate(user=self.admin)
+        rejected = admin.post(f'/api/v1/routes/{route.id}/reject/', {
+            'rejection_reason': 'Insufficient operating evidence.',
+        })
+        self.assertEqual(rejected.status_code, 200)
+        route.refresh_from_db()
+        self.assertEqual(route.approval_status, Route.ApprovalStatus.REJECTED)
+        self.assertEqual(route.rejection_reason, 'Insufficient operating evidence.')
+        self.assertEqual(route.rejected_by_id, self.admin.id)
+
     def test_candidate_seed_is_repeatable_and_creates_no_stops(self):
         call_command('seed_route_candidates', verbosity=0)
         first_count = Route.objects.filter(unique_identifier__startswith='AP-HYD-').count()
