@@ -228,8 +228,10 @@ export const geographyApi = {
     }),
   search: (q) =>
     apiClient.get('/api/v1/geography/search/', { params: { q } }),
-  pickupPoints: () =>
-    apiClient.get('/api/v1/geography/pickup-points/'),
+  pickupPoints: (search = '') =>
+    apiClient.get('/api/v1/geography/pickup-points/', {
+      params: search ? { search } : {},
+    }),
   adminCreate: (modelName, payload) =>
     apiClient.post(`/api/v1/geography/admin/${modelName}/`, payload),
   adminUpdate: (modelName, id, payload) =>

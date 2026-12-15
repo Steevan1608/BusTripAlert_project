@@ -1,12 +1,16 @@
 """Automated tests for Stage 1 (CORS, Health) & Stage 2 (JWT, Refresh, Protected Demo Login)."""
 
+from datetime import timedelta
+
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from apps.accounts.models import User
+from apps.accounts.serializers import issue_jwt_tokens_for_user
 
 
 class HealthAndCORSTests(TestCase):
@@ -103,6 +107,161 @@ class JWTAuthAndRefreshTests(TestCase):
             format='json',
         )
         self.assertEqual(after_logout_refresh.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_expired_access_token_cannot_authenticate_protected_endpoint(self):
+        access = AccessToken.for_user(self.passenger)
+        access.set_exp(lifetime=timedelta(seconds=-1))
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
+
+        response = client.get(reverse('accounts_api:profile'))
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        client.credentials(HTTP_AUTHORIZATION='Bearer invalid-access-token')
+        invalid_response = client.get(reverse('accounts_api:profile'))
+        self.assertEqual(invalid_response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_refresh_rejects_expired_invalid_tampered_and_blacklisted_tokens(self):
+        expired = RefreshToken.for_user(self.passenger)
+        expired.set_exp(lifetime=timedelta(seconds=-1))
+
+        valid = issue_jwt_tokens_for_user(self.passenger)['refresh']
+        header, payload, signature = valid.split('.')
+        tampered_signature = ('A' if signature[0] != 'A' else 'B') + signature[1:]
+        tampered = '.'.join((header, payload, tampered_signature))
+
+        blacklisted = RefreshToken.for_user(self.passenger)
+        blacklisted.blacklist()
+
+        for token in (str(expired), 'not-a-refresh-token', tampered, str(blacklisted)):
+            with self.subTest(token=token[:20]):
+                response = self.api_client.post(
+                    reverse('accounts_api:token_refresh'),
+                    data={'refresh': token},
+                    format='json',
+                )
+                self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_refresh_rejects_tokens_without_a_user_subject(self):
+        refresh = RefreshToken.for_user(self.passenger)
+        del refresh['user_id']
+
+        response = self.api_client.post(
+            reverse('accounts_api:token_refresh'),
+            data={'refresh': str(refresh)},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_authenticated_user_cannot_refresh_another_users_token(self):
+        other_user = User.objects.create_user(
+            email='jwt.other@example.com',
+            password='JwtStrongPass!2026',
+            name='Other JWT User',
+        )
+        passenger_tokens = issue_jwt_tokens_for_user(self.passenger)
+        other_tokens = issue_jwt_tokens_for_user(other_user)
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {passenger_tokens['access']}")
+
+        response = client.post(
+            reverse('accounts_api:token_refresh'),
+            data={'refresh': other_tokens['refresh']},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_refresh_identity_comes_from_signed_subject_not_request_fields(self):
+        other_user = User.objects.create_user(
+            email='jwt.other@example.com',
+            password='OtherJwtPass!2026',
+            name='Other JWT User',
+            role=User.Role.ADMIN,
+        )
+
+        impersonation_attempt = self.api_client.post(
+            reverse('accounts_api:token_obtain'),
+            data={
+                'email': other_user.email,
+                'password': 'JwtStrongPass!2026',
+                'user_id': other_user.pk,
+                'role': User.Role.ADMIN,
+            },
+            format='json',
+        )
+        self.assertEqual(impersonation_attempt.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        response = self.api_client.post(
+            reverse('accounts_api:token_obtain'),
+            data={
+                'email': self.passenger.email,
+                'password': 'JwtStrongPass!2026',
+                'user_id': other_user.pk,
+                'account_id': other_user.pk,
+                'target_email': other_user.email,
+                'role': User.Role.ADMIN,
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        refresh = RefreshToken(response.data['data']['refresh'])
+        self.assertEqual(str(refresh['user_id']), str(self.passenger.pk))
+        self.assertEqual(refresh['email'], self.passenger.email)
+        self.assertEqual(refresh['role'], User.Role.PASSENGER)
+
+    def test_logout_does_not_revoke_another_users_refresh_token(self):
+        other_user = User.objects.create_user(
+            email='jwt.other@example.com',
+            password='JwtStrongPass!2026',
+            name='Other JWT User',
+        )
+        passenger_tokens = issue_jwt_tokens_for_user(self.passenger)
+        other_refresh = issue_jwt_tokens_for_user(other_user)['refresh']
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {passenger_tokens['access']}")
+
+        logout_response = client.post(
+            reverse('accounts_api:logout'),
+            data={'refresh': other_refresh},
+            format='json',
+        )
+        self.assertEqual(logout_response.status_code, status.HTTP_200_OK)
+
+        refresh_response = self.api_client.post(
+            reverse('accounts_api:token_refresh'),
+            data={'refresh': other_refresh},
+            format='json',
+        )
+        self.assertEqual(refresh_response.status_code, status.HTTP_200_OK)
+
+    def test_role_change_does_not_preserve_old_privileges_after_refresh(self):
+        admin = User.objects.create_user(
+            email='jwt.admin@example.com',
+            password='JwtStrongPass!2026',
+            name='JWT Admin',
+            role=User.Role.ADMIN,
+            is_staff=True,
+        )
+        refresh = issue_jwt_tokens_for_user(admin)['refresh']
+        admin.role = User.Role.PASSENGER
+        admin.is_staff = False
+        admin.save(update_fields=['role', 'is_staff'])
+
+        response = self.api_client.post(
+            reverse('accounts_api:token_refresh'),
+            data={'refresh': refresh},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['data']['access']}")
+        protected_response = client.get(reverse('accounts_api:admin_users'))
+        self.assertEqual(protected_response.status_code, status.HTTP_403_FORBIDDEN)
 
 
 class ProtectedInternalDemoLoginTests(TestCase):

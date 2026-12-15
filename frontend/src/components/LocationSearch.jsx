@@ -31,13 +31,11 @@ export default function LocationSearch({
     const timeout = window.setTimeout(async () => {
       try {
         const response = onlyPickupPoints
-          ? await geographyApi.pickupPoints()
+          ? await geographyApi.pickupPoints(query)
           : await geographyApi.search(query);
         if (!active) return;
         if (onlyPickupPoints) {
-          setResults((response.data?.data?.pickup_points || []).filter(
-            (item) => item.name.toLowerCase().includes(query.toLowerCase()),
-          ));
+          setResults(response.data?.data?.pickup_points || []);
         } else {
           const data = response.data?.data || {};
           setResults([

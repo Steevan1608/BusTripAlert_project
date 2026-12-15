@@ -4,6 +4,12 @@ from apps.geography.models import BusStop, City, District, Locality, State
 
 
 class GeographySerializer(serializers.ModelSerializer):
+    def validate_name(self, value):
+        cleaned = value.strip()
+        if not cleaned:
+            raise serializers.ValidationError('This field may not be blank.')
+        return cleaned
+
     def validate(self, attrs):
         instance = self.instance
         latitude = attrs.get('latitude', getattr(instance, 'latitude', None))
@@ -42,6 +48,19 @@ class GeographySerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {'code': 'A state with this code already exists.'}
                 )
+        if model is BusStop and attrs.get('code'):
+            city = attrs.get('city', getattr(instance, 'city', None))
+            if city is not None:
+                duplicates = BusStop.objects.filter(
+                    city=city,
+                    code__iexact=attrs['code'].strip(),
+                )
+                if instance is not None:
+                    duplicates = duplicates.exclude(pk=instance.pk)
+                if duplicates.exists():
+                    raise serializers.ValidationError(
+                        {'code': 'A bus stop with this code already exists in this city.'}
+                    )
         return attrs
 
     def update(self, instance, validated_data):
@@ -175,4 +194,7 @@ class BusStopSerializer(GeographySerializer):
                 {'is_approved_pickup': 'Approved pickup points must be marked as pickups.'}
             )
         return attrs
+
+    def validate_code(self, value):
+        return value.strip()
 

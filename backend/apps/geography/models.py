@@ -2,6 +2,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.conf import settings
 from django.db import models
+from django.db.models import F, Q
+from django.db.models.functions import Lower
 
 
 class GeoValidatedModel(models.Model):
@@ -36,6 +38,10 @@ class State(GeoValidatedModel):
 
     class Meta:
         ordering = ['name']
+        constraints = [
+            models.UniqueConstraint(Lower('name'), name='uniq_geography_state_name_ci'),
+            models.UniqueConstraint(Lower('code'), name='uniq_geography_state_code_ci'),
+        ]
 
     def __str__(self):
         return self.name
@@ -48,7 +54,11 @@ class District(GeoValidatedModel):
     class Meta:
         ordering = ['state__name', 'name']
         constraints = [
-            models.UniqueConstraint(fields=['state', 'name'], name='uniq_geography_district'),
+            models.UniqueConstraint(
+                F('state'),
+                Lower('name'),
+                name='uniq_geography_district_ci',
+            ),
         ]
 
     def __str__(self):
@@ -84,7 +94,12 @@ class City(GeoValidatedModel):
     class Meta:
         ordering = ['name']
         constraints = [
-            models.UniqueConstraint(fields=['district', 'name', 'kind'], name='uniq_geography_city'),
+            models.UniqueConstraint(
+                F('district'),
+                Lower('name'),
+                F('kind'),
+                name='uniq_geography_city_ci',
+            ),
         ]
 
     def clean(self):
@@ -125,7 +140,12 @@ class Locality(GeoValidatedModel):
     class Meta:
         ordering = ['city__name', 'name']
         constraints = [
-            models.UniqueConstraint(fields=['city', 'name', 'kind'], name='uniq_geography_locality'),
+            models.UniqueConstraint(
+                F('city'),
+                Lower('name'),
+                F('kind'),
+                name='uniq_geography_locality_ci',
+            ),
         ]
 
     def clean(self):
@@ -169,7 +189,17 @@ class BusStop(GeoValidatedModel):
     class Meta:
         ordering = ['city__name', 'name']
         constraints = [
-            models.UniqueConstraint(fields=['city', 'name'], name='uniq_geography_stop'),
+            models.UniqueConstraint(
+                F('city'),
+                Lower('name'),
+                name='uniq_geography_stop_ci',
+            ),
+            models.UniqueConstraint(
+                F('city'),
+                Lower('code'),
+                condition=~Q(code=''),
+                name='uniq_geography_stop_code_ci',
+            ),
         ]
 
     def clean(self):

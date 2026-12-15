@@ -258,6 +258,13 @@ class PickupPointListAPIView(APIView):
             BusStop.objects.select_related('city', 'locality'),
             BusStop,
         ).filter(is_pickup=True, is_approved_pickup=True)
+        search = (request.query_params.get('search') or '').strip()
+        if search:
+            stops = stops.filter(
+                Q(name__icontains=search)
+                | Q(code__icontains=search)
+                | Q(city__name__icontains=search)
+            )
         return api_success(
             'Approved pickup points retrieved successfully.',
             {'pickup_points': BusStopSerializer(stops, many=True).data},

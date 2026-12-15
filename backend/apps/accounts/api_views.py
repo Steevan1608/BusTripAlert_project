@@ -192,6 +192,12 @@ class JWTTokenRefreshAPIView(APIView):
                     status_code=status.HTTP_401_UNAUTHORIZED,
                 )
 
+            if request.user.is_authenticated and request.user.pk != user.pk:
+                return api_error(
+                    message='Refresh token does not belong to the authenticated account.',
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                )
+
             serializer = TokenRefreshSerializer(data={'refresh': refresh_raw})
             serializer.is_valid(raise_exception=True)
         except (TokenError, InvalidToken) as exc:
@@ -268,7 +274,9 @@ class LogoutAPIView(APIView):
         refresh_token = request.data.get('refresh') if isinstance(request.data, dict) else None
         if refresh_token:
             try:
-                RefreshToken(refresh_token).blacklist()
+                token = RefreshToken(refresh_token)
+                if str(token.get('user_id')) == str(request.user.pk):
+                    token.blacklist()
             except TokenError:
                 pass
         logout(request)

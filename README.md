@@ -4,7 +4,7 @@
 
 BusTripAlert is a Django and SQLite web platform for passengers, bus operators, and platform administrators. The implementation includes authentication, role-based dashboards, shared geography, and route-master workflows.
 
-**Current implementation:** Stages 3–4 geography and route-management workflows are implemented. Production route and location records still require administrator verification against authoritative sources.
+**Current implementation:** Geography and route-management workflows are implemented. No authoritative real-world geography dataset is included or imported; geography records in the local SQLite database remain candidates unless they have complete administrator verification evidence.
 
 ---
 
@@ -72,11 +72,33 @@ The versioned API is mounted under `/api/v1/`. Existing unversioned API routes r
 - State, district, city/town/village, locality/area/colony, and bus-stop models with parent validation and duplicate protection.
 - Admin geography CRUD and explicit verification with named source URLs, verification notes, and verifier identity; coordinate-bearing records require separate named GPS provenance.
 - Public geography APIs expose active, administrator-verified records only.
+- `import_geography` imports sourced CSV candidates idempotently; it never marks records verified or pickup-approved. An administrator must review and verify each hierarchy level before public use.
+- No real-world verified geography dataset is supplied. Do not treat example, test, or route-candidate names as verified service locations.
 - Route candidates, ordered route stops, named verification/GPS evidence, eligibility checks, and admin approval.
 - Journey-eligible routes require at least 15 distinct verified ordered stops, at least 13 intermediates, matching endpoints, and GPS provenance for every supplied coordinate.
 - Route map previews use verified route geometry or stop coordinates; the frontend does not invent coordinates.
 - Legacy auto-approved seed routes were demoted because their route evidence and GPS provenance were not verifiable.
 - `seed_route_candidates` creates 30 draft AP-to-Hyderabad candidates without stops, coordinates, or approvals. These candidates do **not** satisfy the required 30 genuinely verified routes until authoritative data is entered and reviewed.
+
+#### Importing geography source data
+
+Use the existing SQLite database and the geography models. Prepare a UTF-8 CSV with exactly these columns:
+
+```text
+record_type,state_name,state_code,district_name,city_name,city_kind,locality_name,locality_kind,stop_name,stop_code,latitude,longitude,is_pickup,provenance,provenance_name,verification_notes,gps_provenance,gps_source_name,verification_status
+```
+
+Each row describes one entity. Use `record_type` values `state`, `district`, `city`, `locality`, or `stop`. Include the ancestor fields for the row: state rows require `state_name` and `state_code`; district rows also require `district_name`; city rows require `city_name` and `city_kind`; locality rows require both city fields plus `locality_name` and `locality_kind`; stop rows require the city fields and `stop_name` (locality fields are optional). Allowed city kinds are `CITY`, `TOWN`, and `VILLAGE`; locality kinds are `LOCALITY`, `AREA`, `COLONY`, and `NEIGHBORHOOD`.
+
+`latitude` and `longitude` apply to the entity in that row and must be supplied together. If coordinates are supplied, include `gps_provenance` as an HTTP(S) source URL and `gps_source_name`. Every row also requires `provenance` (HTTP(S) source URL), `provenance_name`, `verification_notes`, and `verification_status=UNVERIFIED`. For stop rows, `stop_code` is optional and `is_pickup` accepts `true` or `false`. Leave inapplicable columns empty. Use real source evidence; do not copy test URLs or invent coordinates.
+
+Import with:
+
+```powershell
+python manage.py import_geography path\to\authoritative-source.csv
+```
+
+Rows can be in any order; imports are transactionally validated and parents are resolved by their actual names, codes, kinds, and relationships. Re-running the same file is safe. Unverified records may be updated from the source file; verified records are preserved and conflicting identity data aborts the import. The importer accepts only `UNVERIFIED` status, never sets `is_verified` or `is_approved_pickup`, and requires administrators to verify state → district → city → locality → stop through the existing admin workflow.
 
 ### Authentication Endpoints
 
@@ -296,7 +318,6 @@ npm run dev
 Run Django system checks:
 
 ```powershell
-cd backend
 python manage.py check
 ```
 
